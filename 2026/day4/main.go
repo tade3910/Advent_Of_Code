@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"log"
 	"os"
+	"strings"
 )
 
 func nextWords(word string, c rune) []string {
@@ -22,6 +23,19 @@ func nextWords(word string, c rune) []string {
 func sameBarCode(a, b string) bool {
 	for i, c := range a {
 		if c != '?' && c != rune(b[i]) {
+			return false
+		}
+	}
+	return true
+}
+
+func matchAndFill(pattern, chunk []rune) bool {
+	for i, c := range pattern {
+		if c == '?' && chunk[i] == '?' {
+			continue
+		} else if c == '?' {
+			pattern[i] = chunk[i]
+		} else if chunk[i] != '?' && c != chunk[i] {
 			return false
 		}
 	}
@@ -65,6 +79,31 @@ func minCount(input string) int {
 	return len(input)
 }
 
+func minCountStack(input []rune) int {
+	for i := 1; i <= len(input); i++ {
+		// Allocate a separate backing array for the candidate pattern
+		sub := make([]rune, i)
+		copy(sub, input[:i])
+
+		count := len(sub)
+		maxRight := i
+		found := true
+		for j := i; j < len(input); j += maxRight {
+			right := min(j+maxRight, len(input))
+			next := input[j:right]
+			sub := sub[:len(next)]
+			found = matchAndFill(sub, next)
+			if !found {
+				break
+			}
+		}
+		if found {
+			return count
+		}
+	}
+	return len(input)
+}
+
 func part1(fileName string) int {
 	file, err := os.Open(fileName)
 	if err != nil {
@@ -76,8 +115,7 @@ func part1(fileName string) int {
 	sum := 0
 	for scanner.Scan() {
 		line := scanner.Text()
-		count := minCount(line)
-		// fmt.Println(count)
+		count := minCountStack([]rune(line))
 		sum += count
 	}
 
@@ -88,7 +126,32 @@ func part1(fileName string) int {
 	return sum
 }
 
+func part2(fileName string) int {
+	file, err := os.Open(fileName)
+	if err != nil {
+		log.Fatal(err)
+	}
+	defer file.Close()
+
+	scanner := bufio.NewScanner(file)
+
+	var builder strings.Builder
+	for scanner.Scan() {
+		line := strings.TrimSpace(scanner.Text())
+		builder.WriteString(line)
+	}
+
+	if err := scanner.Err(); err != nil {
+		log.Fatal(err)
+	}
+	longString := builder.String()
+
+	return minCountStack([]rune(longString))
+}
+
 func main() {
 	fmt.Println(part1("sample.txt"))
 	fmt.Println(part1("input.txt"))
+	fmt.Println(part2("sample.txt"))
+	fmt.Println(part2("input.txt"))
 }

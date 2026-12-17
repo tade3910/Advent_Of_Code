@@ -4,6 +4,7 @@ import (
 	"bufio"
 	"log"
 	"os"
+	"rest/util"
 )
 
 type Tile rune
@@ -17,15 +18,6 @@ const (
 	BELOWLEFT   Tile = '7'
 	ABOVERIGHT  Tile = 'L'
 	ABOVELEFT   Tile = 'J'
-)
-
-type Directon int
-
-const (
-	UP Directon = iota
-	DOWN
-	LEFT
-	RIGHT
 )
 
 func (t *Tile) getTimeToPrint() int {
@@ -80,23 +72,23 @@ func NewBoard(fileName string) Board {
 }
 
 // d is what direction we go to get to t
-func (t *Tile) isConfirmedConnection(d Directon) bool {
+func (t *Tile) isConfirmedConnection(d util.Direction) bool {
 	if t == nil {
 		return false
 	}
 	switch *t {
 	case VERTICAL:
-		return d == UP || d == DOWN
+		return d == util.UP || d == util.DOWN
 	case HORIZONTAL:
-		return d == LEFT || d == RIGHT
+		return d == util.LEFT || d == util.RIGHT
 	case BELOWRIGHT:
-		return d == UP || d == LEFT
+		return d == util.UP || d == util.LEFT
 	case BELOWLEFT:
-		return d == UP || d == RIGHT
+		return d == util.UP || d == util.RIGHT
 	case ABOVELEFT:
-		return d == DOWN || d == RIGHT
+		return d == util.DOWN || d == util.RIGHT
 	case ABOVERIGHT:
-		return d == DOWN || d == LEFT
+		return d == util.DOWN || d == util.LEFT
 	default:
 		// Damaged has no confirmed connections
 		return false
@@ -104,7 +96,7 @@ func (t *Tile) isConfirmedConnection(d Directon) bool {
 }
 
 // can connect with board boundary checking
-func (b *Board) canConnect(r, c int, dirFromCur Directon) bool {
+func (b *Board) canConnect(r, c int, dirFromCur util.Direction) bool {
 	if r < 0 || r >= b.rows || c < 0 || c >= b.cols {
 		return false
 	}
@@ -127,10 +119,10 @@ func (b *Board) recover() {
 				}
 
 				// 1. Confirmed connections from neighbors
-				upConn := r > 0 && b.tiles[r-1][c].isConfirmedConnection(UP)
-				downConn := r < b.rows-1 && b.tiles[r+1][c].isConfirmedConnection(DOWN)
-				leftConn := c > 0 && b.tiles[r][c-1].isConfirmedConnection(LEFT)
-				rightConn := c < b.cols-1 && b.tiles[r][c+1].isConfirmedConnection(RIGHT)
+				upConn := r > 0 && b.tiles[r-1][c].isConfirmedConnection(util.UP)
+				downConn := r < b.rows-1 && b.tiles[r+1][c].isConfirmedConnection(util.DOWN)
+				leftConn := c > 0 && b.tiles[r][c-1].isConfirmedConnection(util.LEFT)
+				rightConn := c < b.cols-1 && b.tiles[r][c+1].isConfirmedConnection(util.RIGHT)
 
 				var resolved Tile
 				switch {
@@ -148,10 +140,10 @@ func (b *Board) recover() {
 					resolved = ABOVELEFT
 				default:
 					// 2. If only 2 directions are even possible, those 2 must be used
-					upPoss := b.canConnect(r-1, c, UP)
-					downPoss := b.canConnect(r+1, c, DOWN)
-					leftPoss := b.canConnect(r, c-1, LEFT)
-					rightPoss := b.canConnect(r, c+1, RIGHT)
+					upPoss := b.canConnect(r-1, c, util.UP)
+					downPoss := b.canConnect(r+1, c, util.DOWN)
+					leftPoss := b.canConnect(r, c-1, util.LEFT)
+					rightPoss := b.canConnect(r, c+1, util.RIGHT)
 
 					possCount := 0
 					for _, ok := range []bool{upPoss, downPoss, leftPoss, rightPoss} {
